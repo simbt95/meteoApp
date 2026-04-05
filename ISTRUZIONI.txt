@@ -1,0 +1,79 @@
+ISTRUZIONI PER AVVIARE L'APP METEO
+====================================
+
+Questa guida spiega come avviare l'applicazione meteo in modo semplice, anche se non hai mai programmato.
+Segui i passi uno per uno. Se qualcosa non funziona, chiedi aiuto.
+
+PREPARAZIONE:
+-------------
+1. Assicurati di avere Java installato (versione 21 o superiore).
+   - Apri il Prompt dei Comandi (cerca "cmd" nella barra di ricerca di Windows) e digita: java -version
+   - Dovrebbe dire "java version 21..." o simile. Se no, scarica Java da https://adoptium.net/
+
+2. Scarica e installa Maven:
+   - Vai su https://maven.apache.org/download.cgi e scarica "apache-maven-3.9.14-bin.zip"
+   - Estrai il file ZIP in C:\Users\[tuo nome]\Downloads (dovrebbe creare la cartella apache-maven-3.9.14)
+   - Nel Prompt dei Comandi, digita: setx PATH "%PATH%;C:\Users\[tuo nome]\Downloads\apache-maven-3.9.14\bin"
+     (Sostituisci [tuo nome] con il tuo nome utente, es. simon)
+
+AVVIARE DA VISUAL STUDIO CODE (RACCOMANDATO):
+---------------------------------------------
+1. Apri Visual Studio Code (VS Code). Se non ce l'hai, scaricalo da https://code.visualstudio.com/
+
+2. Apri la cartella del progetto:
+   - In VS Code, vai su File > Apri Cartella
+   - Seleziona C:\Users\simon\Desktop\progetto-meteo-java
+   - Clicca "Seleziona cartella"
+
+3. Apri il terminale:
+   - In VS Code, vai su Terminale > Nuovo Terminale
+   - Vedrai una finestra nera in basso
+
+4. Avvia l'app:
+   - Nel terminale, digita questo e premi Invio:
+     cd "c:\Users\simon\Desktop\progetto-meteo-java"
+   - Poi digita questo e premi Invio:
+     & "C:\Users\simon\Downloads\apache-maven-3.9.14\bin\mvn.cmd" spring-boot:run
+   - Aspetta che dica "Started Application" (ci mette 10-20 secondi)
+
+5. Apri l'app nel browser:
+   - Apri Chrome/Edge/Firefox
+   - Nella barra degli indirizzi, digita: http://localhost:8080
+   - Premi Invio. Vedrai la pagina dell'App Meteo!
+
+6. Usa l'app:
+   - Inserisci una città (es. Roma)
+   - Scegli Celsius e km/h
+   - Clicca "Ottieni Meteo"
+
+7. Fermare l'app:
+   - Nel terminale di VS Code, premi Ctrl + C
+   - Oppure chiudi VS Code e usa Task Manager per terminare "java.exe"
+
+AVVIARE DAL PROMPT DEI COMANDI DI WINDOWS (ALTERNATIVA):
+---------------------------------------------------------
+1. Apri il Prompt dei Comandi:
+   - Cerca "cmd" nella barra di ricerca di Windows
+   - Clicca su "Prompt dei comandi" o "Command Prompt"
+
+2. Vai nella cartella del progetto:
+   - Digita: cd C:\Users\simon\Desktop\progetto-meteo-java
+   - Premi Invio
+
+3. Avvia l'app:
+   - Digita: "C:\Users\simon\Downloads\apache-maven-3.9.14\bin\mvn.cmd" spring-boot:run
+   - Premi Invio
+   - Aspetta "Started Application"
+
+4. Apri il browser come sopra (http://localhost:8080)
+
+5. Fermare:
+   - Nel Prompt, premi Ctrl + C
+
+NOTE:
+-----
+- Se vedi errori, copia il messaggio e cerca aiuto.
+- L'app usa API gratuite, quindi funziona senza costi.
+- Se la porta 8080 è occupata, chiudi altri programmi o cambia porta (avanzato).
+
+Buon divertimento con l'App Meteo! 🌤️

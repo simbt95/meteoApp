@@ -1,0 +1,57 @@
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+
+Copyright (c) 2026 Simon
+
+=======================================================================
+RIEPILOGO (non vincolante — leggere il testo completo qui sotto)
+=======================================================================
+
+Sei libero di:
+  • Condividere — copiare e ridistribuire il materiale in qualsiasi formato
+  • Modificare  — remixare, trasformare e creare opere derivate
+
+Alle seguenti condizioni:
+  • Attribuzione       — devi citare l'autore originale (Simon), fornire
+                         un link alla licenza e indicare se hai apportato modifiche.
+  • Non Commerciale    — NON puoi usare questo materiale per scopi commerciali.
+  • Stessa Licenza     — se remixate o trasformate questo materiale, dovete
+                         distribuire i vostri contributi con la stessa licenza CC BY-NC-SA 4.0.
+
+Testo completo della licenza:
+  https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+=======================================================================
+ATTRIBUZIONI DELLE COMPONENTI ESTERNE
+=======================================================================
+
+Questo progetto usa le seguenti librerie e servizi di terze parti:
+
+LIBRERIE JAVA (incluse nel jar)
+  • Spring Boot 3.x     — Copyright Pivotal Software — Apache License 2.0
+    https://www.apache.org/licenses/LICENSE-2.0
+  • Gson 2.10.x         — Copyright Google LLC — Apache License 2.0
+    https://www.apache.org/licenses/LICENSE-2.0
+  • JUnit 5             — Copyright JUnit Team — Eclipse Public License 2.0 (solo test)
+    https://www.eclipse.org/legal/epl-2.0/
+
+SERVIZI ESTERNI (chiamate di rete, nessun codice incluso)
+  • Dati meteo: Open-Meteo — https://open-meteo.com
+    Licenza API (non commerciale): https://open-meteo.com/en/terms
+    Licenza codice open-source: MIT
+
+  • Geocoding: Nominatim / OpenStreetMap — https://nominatim.openstreetmap.org
+    Dati geografici © OpenStreetMap contributors — Open Database License (ODbL) 1.0
+    https://www.openstreetmap.org/copyright
+    Policy d'uso: https://operations.osmfoundation.org/policies/nominatim/
+
+  • Mappa interattiva: OpenStreetMap tile server — https://www.openstreetmap.org
+    © OpenStreetMap contributors — ODbL 1.0
+
+=======================================================================
+LIMITAZIONI
+=======================================================================
+
+• Questo progetto è fornito "così com'è", senza garanzia di alcun tipo.
+• L'uso commerciale è esplicitamente vietato da questa licenza.
+• Per uso commerciale, contattare l'autore e consultare separatamente
+  i termini di Open-Meteo (piano a pagamento) e Nominatim (uso policy).

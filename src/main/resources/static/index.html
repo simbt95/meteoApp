@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Meteo</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☀️</text></svg>">
+    <style>
+        /* ──────────────────────────────────────────────────────────────────
+         * Design token — ispirato al design system Apple (SF Pro, #0071e3,
+         * glassmorphism, animazioni fluide, spaziatura generosa).
+         * ────────────────────────────────────────────────────────────────── */
+        :root {
+            --blue:          #0071e3;
+            --blue-hover:    #0077ed;
+            --blue-active:   #006bda;
+            --text-primary:  #1d1d1f;
+            --text-secondary:#6e6e73;
+            --surface:       rgba(255,255,255,0.80);
+            --surface-solid: rgba(255,255,255,0.97);
+            --border:        rgba(0,0,0,0.07);
+            --border-glass:  rgba(255,255,255,0.65);
+            --radius-lg:     22px;
+            --radius-md:     14px;
+            --radius-sm:     10px;
+            --shadow-card:   0 8px 40px rgba(0,0,0,0.10), 0 1px 4px rgba(0,0,0,0.05);
+            --shadow-btn:    0 4px 18px rgba(0,113,227,0.32);
+            --ease:          cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ── Reset ───────────────────────────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* ── Base ────────────────────────────────────────────────────────── */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display',
+                         'Helvetica Neue', Arial, sans-serif;
+            min-height: 100vh;
+            /* Sfondo atmosferico: azzurro cielo → grigio lavanda */
+            background: linear-gradient(160deg, #ddeeff 0%, #eef2ff 50%, #f5f0fa 100%);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ── Pagina ──────────────────────────────────────────────────────── */
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 56px 20px 72px;
+            gap: 36px;
+        }
+
+        /* ── Hero ────────────────────────────────────────────────────────── */
+        .hero {
+            text-align: center;
+            max-width: 500px;
+        }
+        .hero-emoji {
+            font-size: 72px;
+            line-height: 1;
+            display: block;
+            margin-bottom: 16px;
+            filter: drop-shadow(0 6px 16px rgba(0, 100, 200, 0.22));
+            animation: floatIcon 4s ease-in-out infinite;
+        }
+        @keyframes floatIcon {
+            0%, 100% { transform: translateY(0); }
+            50%       { transform: translateY(-6px); }
+        }
+        .hero h1 {
+            font-size: clamp(34px, 6vw, 56px);
+            font-weight: 700;
+            letter-spacing: -0.035em;
+            line-height: 1.05;
+            /* Testo sfumato scuro → blu Apple */
+            background: linear-gradient(135deg, #1d1d1f 40%, #0071e3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        .hero p {
+            font-size: 17px;
+            color: var(--text-secondary);
+            font-weight: 400;
+            line-height: 1.5;
+            max-width: 360px;
+            margin: 0 auto;
+        }
+
+        /* ── Glassmorphism card ──────────────────────────────────────────── */
+        .glass-card {
+            width: 100%;
+            max-width: 520px;
+            background: var(--surface);
+            backdrop-filter: blur(28px) saturate(1.9);
+            -webkit-backdrop-filter: blur(28px) saturate(1.9);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-glass);
+            box-shadow: var(--shadow-card);
+            padding: 36px;
+        }
+
+        /* ── Campo form ──────────────────────────────────────────────────── */
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-bottom: 22px;
+        }
+        .field-label {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        /* Input testuale */
+        .text-input {
+            width: 100%;
+            padding: 15px 18px;
+            font-size: 16px;
+            font-family: inherit;
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.92);
+            border: 1.5px solid rgba(0,0,0,0.10);
+            border-radius: var(--radius-md);
+            outline: none;
+            transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .text-input::placeholder { color: #b0b0b8; }
+        .text-input:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 4px rgba(0,113,227,0.16);
+        }
+
+        /* Segmented control (stile iOS/macOS) */
+        .segments {
+            display: flex;
+            background: rgba(120,120,128,0.12);
+            border-radius: var(--radius-sm);
+            padding: 3px;
+            gap: 2px;
+        }
+        .segments input[type="radio"] { display: none; }
+        .seg-label {
+            flex: 1;
+            text-align: center;
+            padding: 9px 14px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.18s var(--ease);
+            user-select: none;
+            letter-spacing: -0.01em;
+        }
+        .segments input[type="radio"]:checked + .seg-label {
+            background: #fff;
+            color: var(--text-primary);
+            font-weight: 600;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.13), 0 0 1px rgba(0,0,0,0.04);
+        }
+
+        /* ── Pulsante CTA ────────────────────────────────────────────────── */
+        .btn-cta {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: inherit;
+            letter-spacing: -0.01em;
+            color: #fff;
+            background: var(--blue);
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            box-shadow: var(--shadow-btn);
+            transition: background 0.2s var(--ease),
+                        transform   0.15s var(--ease),
+                        box-shadow  0.2s var(--ease),
+                        opacity     0.2s var(--ease);
+            margin-top: 4px;
+        }
+        .btn-cta:hover:not(:disabled) {
+            background: var(--blue-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 26px rgba(0,113,227,0.40);
+        }
+        .btn-cta:active:not(:disabled) {
+            background: var(--blue-active);
+            transform: translateY(0);
+            box-shadow: var(--shadow-btn);
+        }
+        .btn-cta:disabled {
+            opacity: 0.50;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ── Spinner ─────────────────────────────────────────────────────── */
+        .spinner {
+            display: inline-block;
+            width: 16px; height: 16px;
+            border: 2.5px solid rgba(255,255,255,0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Area risultato ──────────────────────────────────────────────── */
+        #result:not(:empty) {
+            width: 100%;
+            max-width: 720px;
+            animation: fadeUp 0.38s var(--ease) both;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Chip errore */
+        .error-chip {
+            background: rgba(255, 59, 48, 0.08);
+            border: 1px solid rgba(255, 59, 48, 0.20);
+            color: #c0261c;
+            padding: 16px 22px;
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .error-chip::before { content: '⚠️'; font-size: 20px; flex-shrink: 0; }
+
+        /* ── Card meteo ──────────────────────────────────────────────────── */
+        .weather-card {
+            background: var(--surface);
+            backdrop-filter: blur(28px) saturate(1.9);
+            -webkit-backdrop-filter: blur(28px) saturate(1.9);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-glass);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+        }
+
+        /* Sezione hero della card: icona + testo + temperatura */
+        .wc-hero {
+            padding: 36px 36px 28px;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 20px 28px;
+            align-items: center;
+            background: linear-gradient(160deg, #d8eeff 0%, #bedbf8 100%);
+        }
+        .wc-icon {
+            font-size: 72px;
+            line-height: 1;
+            /* drop-shadow non funziona su emoji: usiamo text-shadow */
+            filter: drop-shadow(0 4px 14px rgba(0,0,0,0.14));
+            grid-row: 1 / 3;
+            display: flex;
+            align-items: center;
+            cursor: help;
+        }
+        .wc-city {
+            font-size: clamp(20px, 4vw, 28px);
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--text-primary);
+            align-self: end;
+        }
+        .wc-temp {
+            font-size: clamp(52px, 9vw, 80px);
+            font-weight: 100;
+            letter-spacing: -0.04em;
+            line-height: 1;
+            color: var(--text-primary);
+            grid-row: 1 / 3;
+            align-self: center;
+            text-align: right;
+            white-space: nowrap;
+        }
+        .wc-desc {
+            font-size: 15px;
+            color: var(--text-secondary);
+            font-weight: 400;
+            align-self: start;
+        }
+
+        /* Griglia dettagli */
+        .wc-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1px;
+            background: var(--border);
+            border-top: 1px solid var(--border);
+        }
+        .wc-cell {
+            background: var(--surface-solid);
+            padding: 20px 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: background 0.15s var(--ease);
+        }
+        .wc-cell:hover { background: rgba(255,255,255,1); }
+
+        /* ── Modalità notturna ───────────────────────────────────────── */
+        .weather-card.night {
+            background: rgba(8, 16, 40, 0.93);
+            border-color: rgba(100, 150, 220, 0.12);
+        }
+        .weather-card.night .wc-hero {
+            background: linear-gradient(160deg, #07101f 0%, #0e1d38 100%);
+        }
+        .weather-card.night .wc-city,
+        .weather-card.night .wc-temp  { color: #ddeeff; }
+        .weather-card.night .wc-desc  { color: #6a8fad; }
+        .weather-card.night .wc-details {
+            background: rgba(255,255,255,0.035);
+            border-top-color: rgba(255,255,255,0.07);
+        }
+        .weather-card.night .wc-cell       { background: rgba(8, 16, 40, 0.85); }
+        .weather-card.night .wc-cell:hover { background: rgba(18, 30, 65, 0.90); }
+        .weather-card.night .wc-cell-label { color: #3d6585; }
+        .weather-card.night .wc-cell-value { color: #a8ccec; }
+
+        /* ── Striscia previsioni 5 giorni ────────────────────────────── */
+        .wc-forecast {
+            display: flex;
+            gap: 10px;
+            padding: 16px 20px 20px;
+            border-top: 1px solid rgba(0,0,0,0.06);
+            overflow-x: auto;
+        }
+        .fc-card {
+            flex: 1 1 0;
+            min-width: 88px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 12px 6px;
+            background: linear-gradient(160deg, #daeeff 0%, #c8e1f9 100%);
+            border-radius: 14px;
+            border: 1px solid rgba(100,160,220,0.18);
+            text-align: center;
+        }
+        .fc-icon  { font-size: 32px; line-height: 1; cursor: help; }
+        .fc-day   { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+        .fc-date  { font-size: 11px; color: var(--text-secondary); margin-top: -2px; }
+        .fc-temps { display: flex; gap: 8px; align-items: baseline; margin-top: 2px; }
+        .fc-max   { font-size: 15px; font-weight: 700; color: #c0392b; }
+        .fc-min   { font-size: 13px; font-weight: 600; color: #1a4f8c; }
+        /* Varianti notte */
+        .weather-card.night .wc-forecast  { border-top-color: rgba(255,255,255,0.07); }
+        .weather-card.night .fc-card      { background: rgba(8,16,40,0.75); border-color: rgba(100,150,220,0.12); }
+        .weather-card.night .fc-day       { color: #ddeeff; }
+        .weather-card.night .fc-date      { color: #3d6585; }
+        .weather-card.night .fc-min       { color: #5a9fd4; }
+
+        .wc-cell-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+        .wc-cell-value {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Sezione mappa */
+        .wc-map {
+            border-top: 1px solid var(--border);
+        }
+        .wc-map iframe {
+            display: block;
+            width: 100%;
+            height: 300px;
+            border: none;
+        }
+
+        /* ── Footer attribuzione (obbligatorio ODbL OpenStreetMap) ──────── */
+        .attribution {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-align: center;
+            padding-bottom: 8px;
+            line-height: 1.8;
+        }
+        .attribution a {
+            color: var(--blue);
+            text-decoration: none;
+        }
+        .attribution a:hover { text-decoration: underline; }
+
+        /* ── Selezione città ambigua ─────────────────────────────────────── */
+        .options-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 28px 28px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .options-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 400;
+            margin-top: 4px;
+        }
+        .options-list {
+            display: flex;
+            flex-direction: column;
+        }
+        .option-btn {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border);
+            padding: 16px 28px;
+            text-align: left;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--blue);
+            cursor: pointer;
+            transition: background 0.15s var(--ease), padding-left 0.15s var(--ease);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .option-btn::before { content: '📍'; font-size: 15px; flex-shrink: 0; }
+        .option-btn:last-child { border-bottom: none; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+        .option-btn:hover { background: rgba(0,113,227,0.05); padding-left: 34px; }
+        .option-btn:active { background: rgba(0,113,227,0.10); }
+
+        /* ── Responsive ─────────────────────────────────────────────────── */
+        @media (max-width: 600px) {
+            .page { padding: 32px 16px 56px; gap: 28px; }
+            .hero-emoji { font-size: 56px; }
+            .glass-card { padding: 26px 20px; }
+            .wc-hero {
+                grid-template-columns: auto 1fr;
+                grid-template-rows: auto auto auto;
+                padding: 24px 20px 20px;
+                gap: 12px 16px;
+            }
+            .wc-icon { font-size: 52px; grid-row: 1; }
+            .wc-temp { grid-column: 1 / 3; grid-row: 3; text-align: left; font-size: 64px; }
+            .wc-cell { padding: 16px 18px; }
+            .options-title { padding: 22px 20px 12px; }
+            .option-btn { padding: 14px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+
+        <!-- Hero header -->
+        <header class="hero" aria-label="App Meteo">
+            <span class="hero-emoji" aria-hidden="true">🌤️</span>
+            <h1>Meteo</h1>
+            <p>Scopri le condizioni atmosferiche in tempo reale in qualsiasi città del mondo.</p>
+        </header>
+
+        <!-- Search card -->
+        <main class="glass-card" aria-label="Ricerca meteo">
+
+            <!-- Città -->
+            <div class="field">
+                <span class="field-label">Città</span>
+                <input class="text-input" type="text" id="city"
+                       placeholder="Es: Roma, Milano, New York"
+                       required
+                       autocomplete="off"
+                       aria-label="Nome della città">
+            </div>
+
+            <!-- Temperatura — segmented control -->
+            <div class="field">
+                <span class="field-label">Temperatura</span>
+                <div class="segments" role="group" aria-label="Unità di temperatura">
+                    <input type="radio" id="tCelsius"    name="tempUnit" value="celsius"    checked>
+                    <label class="seg-label" for="tCelsius">Celsius °C</label>
+                    <input type="radio" id="tFahrenheit" name="tempUnit" value="fahrenheit">
+                    <label class="seg-label" for="tFahrenheit">Fahrenheit °F</label>
+                </div>
+            </div>
+
+            <!-- Vento — segmented control -->
+            <div class="field">
+                <span class="field-label">Velocità vento</span>
+                <div class="segments" role="group" aria-label="Unità di velocità del vento">
+                    <input type="radio" id="wKmh"   name="windUnit" value="kmh"   checked>
+                    <label class="seg-label" for="wKmh">km/h</label>
+                    <input type="radio" id="wKnots" name="windUnit" value="knots">
+                    <label class="seg-label" for="wKnots">Nodi</label>
+                </div>
+            </div>
+
+            <button class="btn-cta" id="searchBtn" onclick="getWeather()">
+                Cerca meteo
+            </button>
+        </main>
+
+        <!-- Area risultato — popolata da JS -->
+        <section id="result" role="status" aria-live="polite" aria-label="Risultato ricerca"></section>
+
+        <!-- Attribuzione obbligatoria per la licenza ODbL dei dati OpenStreetMap -->
+        <footer class="attribution">
+            Dati geografici &copy; <a href="https://www.openstreetmap.org/copyright"
+               target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
+            (ODbL 1.0) &nbsp;·&nbsp;
+            Dati meteo &copy; <a href="https://open-meteo.com"
+               target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+            (MIT, uso non commerciale) &nbsp;·&nbsp;
+            App rilasciata con licenza
+            <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+               target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>
+            <br>
+            <!-- Informativa GDPR sintetica (art. 13 e 14 GDPR).
+                 L'app non raccoglie né memorizza dati personali lato server.
+                 I soli dati trasmessi a terze parti sono:
+                 - Il nome della città immesso → inviato a Nominatim/OpenStreetMap per la geocodifica
+                 - Le coordinate geografiche risultanti → inviate a Open-Meteo per i dati meteo
+                 In entrambi i casi il trattamento avviene sulla base del legittimo interesse
+                 funzionale e i dati non vengono conservati oltre il tempo della risposta HTTP. -->
+            <span style="font-size:11px;color:#aaa;">
+                Informativa privacy: questa app non raccoglie né memorizza dati personali.
+                Il nome della città che inserisci viene trasmesso a
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:#aaa;">Nominatim/OpenStreetMap</a>
+                e le coordinate geografiche a
+                <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer" style="color:#aaa;">Open-Meteo</a>
+                esclusivamente per fornire il servizio meteo richiesto.
+            </span>
+        </footer>
+
+    </div>
+
+    <script>
+        /**
+         * Stato globale: opzioni città correnti (usate dopo una risposta "ambiguous")
+         * e preferenze di unità selezionate dall'utente.
+         */
+        let cityOptions     = [];
+        let currentTempUnit = 'celsius';
+        let currentWindUnit = 'kmh';
+
+        /**
+         * Avvia la ricerca meteo per la città inserita nel campo di input.
+         * Gestisce tre casi:
+         *   1. Risposta normale  → showWeatherResult()
+         *   2. Città ambigua     → showCityOptions() per la selezione manuale
+         *   3. Errore            → showError()
+         */
+        async function getWeather() {
+            const city = document.getElementById('city').value.trim();
+            currentTempUnit = document.querySelector('input[name="tempUnit"]:checked').value;
+            currentWindUnit = document.querySelector('input[name="windUnit"]:checked').value;
+
+            if (!city) {
+                showError('Per favore, inserisci il nome di una città.');
+                return;
+            }
+
+            setLoading(true);
+            try {
+                const url = `/api/weather/${encodeURIComponent(city)}` +
+                            `?tempUnit=${currentTempUnit}&windUnit=${currentWindUnit}`;
+                const response = await fetch(url);
+                const data     = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else if (data.ambiguous) {
+                    showCityOptions(data.options);
+                } else {
+                    showWeatherResult(data);
+                }
+            } catch {
+                showError('Errore nella connessione al server.');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        /**
+         * Mostra l'elenco delle città ambigue come bottoni selezionabili.
+         *
+         * @param {Array} options - Array di oggetti {displayName, lat, lon}
+         */
+        function showCityOptions(options) {
+            cityOptions = options;
+            const container = document.getElementById('result');
+            container.innerHTML = '';
+
+            const card = document.createElement('div');
+            card.className = 'weather-card';
+
+            const header = document.createElement('div');
+            header.className = 'options-title';
+            header.innerHTML = `Trovate più città
+                <div class="options-subtitle">Scegli quella corretta per proseguire.</div>`;
+            card.appendChild(header);
+
+            const list = document.createElement('div');
+            list.className = 'options-list';
+            options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt.displayName;
+                btn.addEventListener('click', () => selectCity(i));
+                list.appendChild(btn);
+            });
+            card.appendChild(list);
+            container.appendChild(card);
+        }
+
+        /**
+         * Recupera il meteo per la città selezionata dall'elenco ambiguo,
+         * passando direttamente le coordinate geografiche al backend.
+         *
+         * @param {number} index - Indice dell'opzione selezionata in cityOptions
+         */
+        async function selectCity(index) {
+            const opt = cityOptions[index];
+            setLoading(true);
+            try {
+                const url = `/api/weather/by-coords` +
+                            `?lat=${opt.lat}&lon=${opt.lon}` +
+                            `&displayName=${encodeURIComponent(opt.displayName)}` +
+                            `&tempUnit=${currentTempUnit}&windUnit=${currentWindUnit}`;
+                const response = await fetch(url);
+                const data     = await response.json();
+
+                if (data.error) showError(data.error);
+                else            showWeatherResult(data);
+            } catch {
+                showError('Errore nella connessione al server.');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        /**
+         * Renderizza la card meteo con tutti i dati ricevuti dal backend.
+         * Costruisce la freccia SVG della direzione vento e il pannello mappa Google Maps.
+         *
+         * @param {Object} data - Risposta JSON: city, temperature, windSpeed,
+         *                        windDirection, windDegrees, windCompass,
+         *                        description, icon, mapUrl, localTime, isDay
+         */
+        function showWeatherResult(data) {
+            const rotation = data.windDegrees ?? 0;
+
+            /*
+             * Freccia SVG che indica la direzione del vento (ruotata via CSS).
+             * Convenzione meteorologica: l'angolo indica DA DOVE arriva il vento
+             * (es. 270° = vento da Ovest).
+             */
+            const windArrow = `<svg viewBox="0 0 24 24" width="18" height="18"
+                style="display:inline-block;vertical-align:middle;
+                       transform:rotate(${rotation}deg);transition:transform 0.6s ease;"
+                title="Vento da ${escapeHtml(data.windDirection)} (${Math.round(rotation)}°)"
+                aria-hidden="true">
+                <polygon points="12,2 17,20 12,15 7,20"
+                         fill="#0071e3" stroke="#005bb5" stroke-width="0.5"/>
+            </svg>`;
+
+            const container = document.getElementById('result');
+            container.innerHTML = '';
+
+            const card = document.createElement('div');
+            card.className = 'weather-card' + (data.isDay === false ? ' night' : '');
+
+            /* ── Sezione hero: icona + città + temp ─── */
+            const hero = document.createElement('div');
+            hero.className = 'wc-hero';
+            hero.innerHTML = `
+                <span class="wc-icon" role="img" title="${escapeHtml(data.description)}" aria-label="Icona meteo: ${escapeHtml(data.description)}">${escapeHtml(data.icon)}</span>
+                <div class="wc-city">${escapeHtml(data.city)}</div>
+                <div class="wc-temp">${escapeHtml(data.temperature)}</div>
+                <div class="wc-desc">${escapeHtml(data.description)}</div>`;
+            card.appendChild(hero);
+
+            /* ── Griglia dettagli ──────────────────── */
+            const details = document.createElement('div');
+            details.className = 'wc-details';
+
+            const cells = [
+                { label: 'Vento',     value: `${escapeHtml(data.windSpeed)} ${windArrow}` },
+                { label: 'Direzione', value: escapeHtml(data.windCompass) },
+            ];
+            if (data.localTime) {
+                cells.push({ label: 'Ora locale', value: `🕐 ${escapeHtml(data.localTime)}` });
+            }
+            cells.forEach(({ label, value }) => {
+                const cell = document.createElement('div');
+                cell.className = 'wc-cell';
+                cell.innerHTML = `
+                    <span class="wc-cell-label">${label}</span>
+                    <span class="wc-cell-value">${value}</span>`;
+                details.appendChild(cell);
+            });
+            card.appendChild(details);
+
+            /* ── Mappa Google Maps embed ────────────── */
+            if (data.mapUrl) {
+                const mapSection = document.createElement('div');
+                mapSection.className = 'wc-map';
+                const iframe = document.createElement('iframe');
+                iframe.src              = data.mapUrl;
+                iframe.title            = `Mappa di ${escapeHtml(data.city)}`;
+                iframe.loading          = 'lazy';
+                // 'no-referrer': non inviare l'URL del nostro sito a OpenStreetMap
+                // (principio di minimizzazione dei dati — art. 5 GDPR).
+                iframe.referrerPolicy   = 'no-referrer';
+                iframe.setAttribute('aria-label', `Mappa geografica di ${escapeHtml(data.city)}`);
+                mapSection.appendChild(iframe);
+                card.appendChild(mapSection);
+            }
+
+            /* ── Striscia previsioni 5 giorni ────────── */
+            if (data.forecast && data.forecast.length > 0) {
+                const GIORNI = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+                const forecastRow = document.createElement('div');
+                forecastRow.className = 'wc-forecast';
+                data.forecast.forEach(f => {
+                    const d       = new Date(f.date + 'T12:00:00');
+                    const dayName = GIORNI[d.getDay()];
+                    const dayDate = String(d.getDate()).padStart(2,'0') + '/' +
+                                   String(d.getMonth()+1).padStart(2,'0');
+                    let maxT = f.tempMax, minT = f.tempMin;
+                    if (currentTempUnit === 'fahrenheit') {
+                        maxT = maxT * 9/5 + 32;
+                        minT = minT * 9/5 + 32;
+                    }
+                    const unit = currentTempUnit === 'fahrenheit' ? '\u00b0F' : '\u00b0C';
+                    const fc = document.createElement('div');
+                    fc.className = 'fc-card';
+                    fc.innerHTML =
+                        `<span class="fc-icon" role="img" title="${escapeHtml(f.description)}" aria-label="${escapeHtml(f.description)}">${escapeHtml(f.icon)}</span>` +
+                        `<span class="fc-day">${escapeHtml(dayName)}</span>` +
+                        `<span class="fc-date">${escapeHtml(dayDate)}</span>` +
+                        `<div class="fc-temps">` +
+                        `<span class="fc-max">${maxT.toFixed(0)}${unit}</span>` +
+                        `<span class="fc-min">${minT.toFixed(0)}${unit}</span>` +
+                        `</div>`;
+                    forecastRow.appendChild(fc);
+                });
+                card.appendChild(forecastRow);
+            }
+
+            container.appendChild(card);
+        }
+
+        /**
+         * Mostra un chip di errore nell'area risultato.
+         *
+         * @param {string} message - Testo dell'errore
+         */
+        function showError(message) {
+            const container = document.getElementById('result');
+            container.innerHTML = '';
+            const chip = document.createElement('div');
+            chip.className = 'error-chip';
+            chip.appendChild(document.createTextNode(message));
+            container.appendChild(chip);
+        }
+
+        /**
+         * Sanitizza una stringa per l'inserimento sicuro in HTML.
+         * Previene attacchi XSS (Cross-Site Scripting) convertendo i caratteri
+         * speciali HTML in entità (es. "<" → "&lt;").
+         *
+         * La funzione escapa anche le virgolette doppie (&quot;) per essere sicura
+         * anche in contesti di attributi HTML (es. src="...", alt="...").
+         * Senza questo, una stringa come  a" onerror="alert(1)  potrebbe
+         * iniettare attributi aggiuntivi nell'elemento.
+         *
+         * @param {string|number} text - Valore da sanificare
+         * @returns {string} Testo sicuro per l'inserimento in innerHTML e attributi HTML
+         */
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = String(text ?? '');
+            return div.innerHTML.replace(/"/g, '&quot;');
+        }
+
+        /**
+         * Abilita o disabilita lo stato di caricamento del pulsante di ricerca.
+         *
+         * @param {boolean} loading - true = mostra spinner, false = testo normale
+         */
+        function setLoading(loading) {
+            const btn = document.getElementById('searchBtn');
+            btn.disabled = loading;
+            btn.innerHTML = loading
+                ? '<span class="spinner"></span>Caricamento…'
+                : 'Cerca meteo';
+        }
+
+        /* Permette di avviare la ricerca premendo Invio nel campo città */
+        document.getElementById('city').addEventListener('keypress', e => {
+            if (e.key === 'Enter') getWeather();
+        });
+    </script>
+</body>
+</html>
